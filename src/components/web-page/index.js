@@ -1,21 +1,23 @@
-import React from 'react';
-import PropTypes from 'prop-types';
-import * as NProgress from 'nprogress';
-import parseUrl from 'url-parse';
+import React from "react";
+import PropTypes from "prop-types";
+import * as NProgress from "nprogress";
+import parseUrl from "url-parse";
 
-import './style.scss';
-import NavBar from '../nav-bar';
+import "./style.scss";
+import NavBar from "../nav-bar";
 
-const { ipcRenderer } = window.require('electron');
+// Use electronAPI instead of direct electron require
+const electronAPI = window.electronAPI;
 
-// Used by WebView while loading any pages
-const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.77 Safari/537.36';
+// Updated User Agent for modern compatibility (especially YouTube)
+const USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 class WebPage extends React.Component {
   webView = React.createRef();
   state = {
     url: this.props.url,
-    showNav: this.props.showNav
+    showNav: this.props.showNav,
   };
 
   /**
@@ -24,22 +26,22 @@ class WebPage extends React.Component {
    */
   configureLoader() {
     NProgress.configure({
-      easing: 'ease',
+      easing: "ease",
       speed: 800,
       minimum: 0.2,
-      showSpinner: false
+      showSpinner: false,
     });
 
     const currentWebView = this.webView.current;
-    currentWebView.addEventListener('did-start-loading', () => {
+    currentWebView.addEventListener("did-start-loading", () => {
       NProgress.start();
     });
 
-    currentWebView.addEventListener('did-stop-loading', () => {
+    currentWebView.addEventListener("did-stop-loading", () => {
       NProgress.done();
     });
 
-    currentWebView.addEventListener('new-window', (event) => {
+    currentWebView.addEventListener("new-window", (event) => {
       const currentUrl = this.webView.current.getURL();
       const newUrl = event.url;
 
@@ -53,16 +55,16 @@ class WebPage extends React.Component {
     });
 
     // Capture link clicks on page and update state with new url
-    currentWebView.addEventListener('did-navigate', (event) => {
+    currentWebView.addEventListener("did-navigate", (event) => {
       this.setState({
-        url: event.url
+        url: event.url,
       });
     });
 
     // Also handle in-page navigation
-    currentWebView.addEventListener('did-navigate-in-page', (event) => {
+    currentWebView.addEventListener("did-navigate-in-page", (event) => {
       this.setState({
-        url: event.url
+        url: event.url,
       });
     });
   }
@@ -88,26 +90,30 @@ class WebPage extends React.Component {
   };
 
   toggleNavBar = () => {
-    this.setState(state => ({
-      showNav: !state.showNav
+    this.setState((state) => ({
+      showNav: !state.showNav,
     }));
   };
 
   showNavBar = () => {
     this.setState({
-      showNav: true
+      showNav: true,
     });
   };
 
   bindNavBar() {
-    ipcRenderer.on('nav.toggle', this.toggleNavBar);
-    ipcRenderer.on('nav.show', this.showNavBar);
-    ipcRenderer.on('webPage.reload', this.onReload)
+    if (electronAPI) {
+      electronAPI.on("nav.toggle", this.toggleNavBar);
+      electronAPI.on("nav.show", this.showNavBar);
+      electronAPI.on("webPage.reload", this.onReload);
+    }
   }
 
   unbindNavBar() {
-    ipcRenderer.removeListener('opacity.toggle', this.toggleNavBar);
-    ipcRenderer.removeListener('nav.show', this.showNavBar);
+    if (electronAPI) {
+      electronAPI.removeEventListener("opacity.toggle", this.toggleNavBar);
+      electronAPI.removeEventListener("nav.show", this.showNavBar);
+    }
   }
 
   componentDidMount() {
@@ -118,23 +124,23 @@ class WebPage extends React.Component {
 
   render() {
     return (
-      <div className={ 'webpage ' + (this.state.showNav && 'with-nav') }>
-        {
-          this.state.showNav && <NavBar
-            url={ this.state.url }
-            onUrl={ this.props.onUrl }
-            onReload={ this.onReload }
-            onBack={ this.onBack }
-            onForward={ this.onForward }
+      <div className={"webpage " + (this.state.showNav && "with-nav")}>
+        {this.state.showNav && (
+          <NavBar
+            url={this.state.url}
+            onUrl={this.props.onUrl}
+            onReload={this.onReload}
+            onBack={this.onBack}
+            onForward={this.onForward}
           />
-        }
+        )}
         <webview
           plugins="true"
-          useragent={ USER_AGENT }
-          ref={ this.webView }
+          useragent={USER_AGENT}
+          ref={this.webView}
           id="view"
           className="page"
-          src={ this.props.url }
+          src={this.props.url}
           autosize="on"
         />
       </div>
@@ -144,7 +150,7 @@ class WebPage extends React.Component {
 
 WebPage.propTypes = {
   url: PropTypes.string.isRequired,
-  onUrl: PropTypes.func.isRequired
+  onUrl: PropTypes.func.isRequired,
 };
 
 export default WebPage;
