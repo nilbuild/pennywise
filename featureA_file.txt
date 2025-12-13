@@ -1,0 +1,13 @@
+cd
+cd /c
+cd SCALAR
+mkdir lab
+git clone <remote link>
+cd pennywise
+git checkout -b <branchname>
+vim featureA_test.txt
+:wq
+git status
+git all .
+git commit -m "comments"
+git status
